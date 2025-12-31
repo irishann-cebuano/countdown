@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy New Year 2026</title>
+<style>
+body, html {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: 'Arial', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background: #000;
+    color: #fff;
+    overflow: hidden;
+}
+h1 {
+    font-size: 4em;
+    text-align: center;
+    margin: 0;
+    z-index: 10;
+    position: relative;
+}
+#countdown {
+    font-size: 2em;
+    margin-top: 20px;
+    z-index: 10;
+    position: relative;
+}
+#message {
+    display: none;
+    font-size: 3em;
+    text-align: center;
+    animation: pulse 1.5s infinite alternate;
+    z-index: 10;
+    position: relative;
+}
+#playMusic {
+    display: none;
+    position: relative;
+    z-index: 10;
+    font-size: 1.5em;
+    margin-top: 20px;
+    padding: 10px 20px;
+    cursor: pointer;
+}
+@keyframes pulse {
+    0% { transform: scale(1); color: #fff; }
+    50% { transform: scale(1.1); color: #ffdd00; }
+    100% { transform: scale(1); color: #fff; }
+}
+canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+</style>
+</head>
+<body>
+<h1 id="header">🎆 New Year's Countdown 🎆</h1>
+<div id="countdown"></div>
+<div id="message">🎉 Happy New Year! Welcome 2026 🎉</div>
+<button id="playMusic">🎵 Play Music 🎵</button>
+
+<canvas id="fireworksCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+<audio id="bgAudio" src="fireworks.mp3" loop></audio>
+
+<script>
+
+const headerEl = document.getElementById('header');
+const countdownEl = document.getElementById('countdown');
+const messageEl = document.getElementById('message');
+const playBtn = document.getElementById('playMusic');
+const bgAudio = document.getElementById('bgAudio');
+
+
+const targetDate =new Date('January 1, 2026 00:00:00').getTime();
+
+
+const fwCanvas = document.getElementById('fireworksCanvas');
+const fwCtx = fwCanvas.getContext('2d');
+fwCanvas.width = window.innerWidth;
+fwCanvas.height = window.innerHeight;
+let fireworks = [];
+let particles = [];
+
+
+const cfCanvas = document.getElementById('confettiCanvas');
+const cfCtx = cfCanvas.getContext('2d');
+cfCanvas.width = window.innerWidth;
+cfCanvas.height = window.innerHeight;
+let confettiPieces = [];
+
+
+class Firework {
+    constructor(x, y, targetY) { this.x=x; this.y=y; this.targetY=targetY; this.exploded=false; }
+    update() { this.y-=5; if(this.y<=this.targetY && !this.exploded){ this.explode(); this.exploded=true; } }
+    explode() { for(let i=0;i<30;i++) particles.push(new Particle(this.x,this.y)); }
+    draw() { if(!this.exploded){ fwCtx.fillStyle="white"; fwCtx.beginPath(); fwCtx.arc(this.x,this.y,3,0,Math.PI*2); fwCtx.fill(); } }
+}
+
+class Particle {
+    constructor(x,y){ this.x=x; this.y=y; this.velX=(Math.random()-0.5)*8; this.velY=(Math.random()-0.5)*8; this.alpha=1; this.color=`hsl(${Math.random()*360},100%,50%)`; }
+    update(){ this.x+=this.velX; this.y+=this.velY; this.alpha-=0.02; }
+    draw(){ fwCtx.globalAlpha=this.alpha; fwCtx.fillStyle=this.color; fwCtx.beginPath(); fwCtx.arc(this.x,this.y,3,0,Math.PI*2); fwCtx.fill(); fwCtx.globalAlpha=1; }
+}
+
+
+class Confetti {
+    constructor(){ this.x=Math.random()*cfCanvas.width; this.y=Math.random()*-cfCanvas.height; this.size=Math.random()*8+4; this.color=`hsl(${Math.random()*360},100%,50%)`; this.speedY=Math.random()*3+2; this.speedX=Math.random()*2-1; }
+    update(){ this.y+=this.speedY; this.x+=this.speedX; if(this.y>cfCanvas.height){ this.y=-this.size; this.x=Math.random()*cfCanvas.width; } }
+    draw(){ cfCtx.fillStyle=this.color; cfCtx.beginPath(); cfCtx.rect(this.x,this.y,this.size,this.size*0.4); cfCtx.fill(); }
+}
+
+
+for(let i=0;i<150;i++){ confettiPieces.push(new Confetti()); }
+
+
+function animateFireworks() {
+    fwCtx.fillStyle="rgba(0,0,0,0.2)";
+    fwCtx.fillRect(0,0,fwCanvas.width,fwCanvas.height);
+    fireworks.forEach((f,index)=>{ f.update(); f.draw(); if(f.exploded) fireworks.splice(index,1); });
+    particles.forEach((p,index)=>{ p.update(); p.draw(); if(p.alpha<=0) particles.splice(index,1); });
+    requestAnimationFrame(animateFireworks);
+}
+
+
+function animateConfetti() {
+    cfCtx.clearRect(0,0,cfCanvas.width,cfCanvas.height);
+    confettiPieces.forEach(piece=>{ piece.update(); piece.draw(); });
+    requestAnimationFrame(animateConfetti);
+}
+
+
+function updateCountdown() {
+    const now = new Date().getTime();
+    const distance = targetDate - now;
+
+    if(distance > 0){
+        const days = Math.floor(distance / (1000*60*60*24));
+        const hours = Math.floor((distance % (1000*60*60*24)) / (1000*60*60));
+        const minutes = Math.floor((distance % (1000*60*60)) / (1000*60));
+        const seconds = Math.floor((distance % (1000*60)) / 1000);
+        countdownEl.innerHTML = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+    } else {
+        countdownEl.style.display = 'none';
+        headerEl.style.display = 'none';
+        messageEl.style.display = 'block';
+        playBtn.style.display = 'inline-block';
+        clearInterval(countdownInterval);
+
+        
+        animateFireworks();
+        animateConfetti();
+        setInterval(()=>{ fireworks.push(new Firework(Math.random()*fwCanvas.width, fwCanvas.height, Math.random()*fwCanvas.height/2)); }, 300);
+    }
+}
+
+const countdownInterval = setInterval(updateCountdown,1000);
+updateCountdown();
+
+
+playBtn.addEventListener('click', ()=>{
+    bgAudio.play();
+    playBtn.style.display = 'none';
+});
+
+window.addEventListener('resize', ()=>{
+    fwCanvas.width = cfCanvas.width = window.innerWidth;
+    fwCanvas.height = cfCanvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
